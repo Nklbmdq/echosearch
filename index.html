@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EchoSearch</title>
+    <style>
+        :root {
+            --primary: #667eea;
+            --primary-dark: #764ba2;
+            --accent: #f093fb;
+            --bg: #f8f9ff;
+            --surface: #ffffff;
+            --text: #1a1a1a;
+            --text-secondary: #545454;
+            --border: #e0e0e0;
+            --link: #1a73e8;
+            --link-hover: #1557b0;
+            --success: #006621;
+            --shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            --shadow-lg: 0 20px 60px rgba(102, 126, 234, 0.15);
+        }
+
+        html.dark-mode {
+            --bg: #0a0e27;
+            --surface: #1a1f3a;
+            --text: #f0f0f0;
+            --text-secondary: #b0b0b0;
+            --border: #2a3050;
+            --link: #64b5f6;
+            --link-hover: #90caf9;
+            --success: #66bb6a;
+            --shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+            --shadow-lg: 0 20px 60px rgba(0, 0, 0, 0.4);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            transition: background 0.4s ease, color 0.4s ease;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: radial-gradient(circle at 20% 50%, rgba(102, 126, 234, 0.1) 0%, transparent 50%),
+                        radial-gradient(circle at 80% 80%, rgba(240, 147, 251, 0.1) 0%, transparent 50%);
+            pointer-events: none;
+            z-index: -1;
+        }
+
+        html.dark-mode body::before {
+            background: radial-gradient(circle at 20% 50%, rgba(100, 181, 246, 0.05) 0%, transparent 50%),
+                        radial-gradient(circle at 80% 80%, rgba(240, 147, 251, 0.05) 0%, transparent 50%);
+        }
+
+        .theme-toggle {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: var(--surface);
+            border: none;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            font-size: 24px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: var(--shadow-lg);
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .theme-toggle:hover {
+            transform: scale(1.15) rotate(20deg);
+            box-shadow: 0 8px 30px rgba(102, 126, 234, 0.3);
+        }
+
+        .container {
+            width: 100%;
+            max-width: 900px;
+        }
+
+        .search-section {
+            text-align: center;
+            animation: slideDown 0.6s ease-out;
+            margin-bottom: 40px;
+        }
+
+        .logo-container {
+            margin-bottom: 40px;
+        }
+
+        .logo {
+            font-size: 72px;
+            font-weight: 800;
+            margin-bottom: 15px;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 50%, var(--accent) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            letter-spacing: -1px;
+            animation: gradientShift 6s ease infinite;
+        }
+
+        @keyframes gradientShift {
+            0%, 100% {
+                filter: brightness(1);
+            }
+            50% {
+                filter: brightness(1.1);
+            }
+        }
+
+        .tagline {
+            font-size: 18px;
+            color: var(--text-secondary);
+            font-weight: 400;
+            letter-spacing: 0.5px;
+            animation: fadeInDelayed 0.8s ease-out 0.2s both;
+        }
+
+        @keyframes fadeInDelayed {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .search-form {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 30px;
+            box-shadow: var(--shadow-lg);
+            border-radius: 50px;
+            padding: 8px;
+            background: var(--surface);
+            border: 2px solid var(--border);
+            transition: all 0.3s ease;
+        }
+
+        .search-form:focus-within {
+            border-color: var(--primary);
+            box-shadow: 0 15px 40px rgba(102, 126, 234, 0.25);
+        }
+
+        .search-input {
+            flex: 1;
+            padding: 14px 24px;
+            font-size: 16px;
+            border: none;
+            background: transparent;
+            outline: none;
+            color: var(--text);
+            transition: all 0.3s ease;
+        }
+
+        .search-input::placeholder {
+            color: var(--text-secondary);
+        }
+
+        .search-button {
+            padding: 12px 36px;
+            font-size: 16px;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            font-weight: 700;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+            transition: all 0.3s ease;
+            margin-right: 6px;
+            letter-spacing: 0.5px;
+        }
+
+        .search-button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 30px rgba(102, 126, 234, 0.6);
+        }
+
+        .search-button:active {
+            transform: translateY(-1px);
+        }
+
+        .results-container {
+            background: var(--surface);
+            border-radius: 16px;
+            padding: 40px;
+            box-shadow: var(--shadow-lg);
+            border: 1px solid var(--border);
+            animation: slideUp 0.4s ease-out;
+            transition: all 0.3s ease;
+        }
+
+        .results-container.hidden {
+            display: none;
+        }
+
+        .back-button {
+            background: none;
+            border: 2px solid var(--primary);
+            color: var(--primary);
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            margin-bottom: 30px;
+            padding: 10px 20px;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+        }
+
+        .back-button:hover {
+            background: var(--primary);
+            color: white;
+            transform: translateX(-4px);
+        }
+
+        .search-query-display {
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 2px solid var(--border);
+            font-size: 18px;
+            color: var(--text-secondary);
+        }
+
+        .search-query-display strong {
+            color: var(--primary);
+            font-weight: 700;
+        }
+
+        .results-list {
+            display: flex;
+            flex-direction: column;
+            gap: 28px;
+        }
+
+        .result-item {
+            padding: 24px;
+            border-radius: 12px;
+            border: 2px solid var(--border);
+            background: var(--surface);
+            transition: all 0.3s ease;
+            animation: fadeIn 0.4s ease-out;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .result-item::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, var(--primary) 0%, var(--accent) 100%);
+            transform: scaleX(0);
+            transform-origin: left;
+            transition: transform 0.3s ease;
+        }
+
+        .result-item:hover {
+            border-color: var(--primary);
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.2);
+            transform: translateY(-4px);
+        }
+
+        .result-item:hover::before {
+            transform: scaleX(1);
+        }
+
+        .result-url {
+            font-size: 12px;
+            color: var(--success);
+            margin-bottom: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            opacity: 0.9;
+        }
+
+        .result-title {
+            font-size: 22px;
+            font-weight: 700;
+            margin-bottom: 12px;
+            line-height: 1.4;
+        }
+
+        .result-title a {
+            color: var(--link);
+            text-decoration: none;
+            transition: all 0.2s ease;
+        }
+
+        .result-title a:hover {
+            color: var(--link-hover);
+            text-decoration: underline;
+            text-decoration-thickness: 2px;
+            text-underline-offset: 4px;
+        }
+
+        .result-description {
+            font-size: 15px;
+            color: var(--text-secondary);
+            line-height: 1.8;
+            opacity: 0.95;
+        }
+
+        .error-message {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--text-secondary);
+            font-size: 16px;
+        }
+
+        .error-message strong {
+            color: var(--primary);
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @media (max-width: 768px) {
+            .logo {
+                font-size: 48px;
+            }
+
+            .tagline {
+                font-size: 16px;
+            }
+
+            .search-form {
+                flex-direction: column;
+            }
+
+            .search-button {
+                margin-right: 0;
+                width: 100%;
+            }
+
+            .results-container {
+                padding: 24px;
+            }
+
+            .result-title {
+                font-size: 18px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <button id="themeToggle" class="theme-toggle">🌙</button>
+    
+    <div class="container">
+        <div class="search-section">
+            <div class="logo-container">
+                <h1 class="logo">EchoSearch</h1>
+                <p class="tagline">Find what echoes across the web</p>
+            </div>
+            <form id="searchForm" class="search-form">
+                <input 
+                    type="text" 
+                    id="searchInput" 
+                    class="search-input" 
+                    placeholder="Search the web or enter a domain..."
+                    autocomplete="off"
+                >
+                <button type="submit" class="search-button">Search</button>
+            </form>
+        </div>
+
+        <div id="resultsContainer" class="results-container hidden">
+            <button id="backButton" class="back-button">← Back to Search</button>
+            <div class="search-query-display"></div>
+            <div id="resultsList" class="results-list"></div>
+        </div>
+    </div>
+
+    <script>
+        const searchForm = document.getElementById('searchForm');
+        const searchInput = document.getElementById('searchInput');
+        const resultsContainer = document.getElementById('resultsContainer');
+        const resultsList = document.getElementById('resultsList');
+        const backButton = document.getElementById('backButton');
+        const themeToggle = document.getElementById('themeToggle');
+        const html = document.documentElement;
+
+        // Dark mode toggle
+        themeToggle.addEventListener('click', () => {
+            html.classList.toggle('dark-mode');
+            const isDark = html.classList.contains('dark-mode');
+            localStorage.setItem('theme', isDark ? 'dark' : 'light');
+            themeToggle.textContent = isDark ? '☀️' : '🌙';
+        });
+
+        // Load saved theme
+        const savedTheme = localStorage.getItem('theme') || 'light';
+        if (savedTheme === 'dark') {
+            html.classList.add('dark-mode');
+            themeToggle.textContent = '☀️';
+        }
+
+        // Check if input is a domain
+        function isDomain(input) {
+            const trimmed = input.trim();
+            // Match patterns like: example.com, sub.example.com, example.com/path, example.com:8080, etc.
+            const domainRegex = /^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}(:\d+)?(\/.*)?$/i;
+            return domainRegex.test(trimmed);
+        }
+
+        // Navigate to domain
+        function navigateToDomain(domain) {
+            let url = domain.trim();
+            if (!url.startsWith('http://') && !url.startsWith('https://')) {
+                url = 'https://' + url;
+            }
+            window.open(url, '_blank');
+        }
+
+        // Fetch search results
+        async function fetchSearchResults(query) {
+            try {
+                const wikiResponse = await fetch(
+                    `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(query)}&format=json&origin=*`
+                );
+                const wikiData = await wikiResponse.json();
+                return wikiData;
+            } catch (error) {
+                console.error('Error fetching results:', error);
+                return null;
+            }
+        }
+
+        // Display search results
+        function displayResults(query, data) {
+            resultsList.innerHTML = '';
+            document.querySelector('.search-query-display').innerHTML = `Results for <strong>"${query}"</strong>`;
+
+            if (!data || !data.query || !data.query.search || data.query.search.length === 0) {
+                resultsList.innerHTML = `<div class="error-message"><strong>No results found</strong> for "${query}". Try a different search term.</div>`;
+                return;
+            }
+
+            const results = data.query.search.map(item => ({
+                title: item.title,
+                url: `https://en.wikipedia.org/wiki/${item.title.replace(/\s+/g, '_')}`,
+                description: item.snippet.replace(/<[^>]*>/g, '')
+            }));
+
+            results.forEach((result) => {
+                const resultItem = document.createElement('div');
+                resultItem.className = 'result-item';
+
+                const urlObj = new URL(result.url);
+                const domain = urlObj.hostname.replace('www.', '');
+
+                resultItem.innerHTML = `
+                    <div class="result-url">${domain}</div>
+                    <div class="result-title">
+                        <a href="${result.url}" target="_blank" rel="noopener noreferrer">${result.title}</a>
+                    </div>
+                    <div class="result-description">${result.description.substring(0, 200)}${result.description.length > 200 ? '...' : ''}</div>
+                `;
+
+                resultsList.appendChild(resultItem);
+            });
+        }
+
+        // Handle search submission
+        searchForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const query = searchInput.value.trim();
+
+            if (!query) return;
+
+            // Check if it's a domain
+            if (isDomain(query)) {
+                navigateToDomain(query);
+                return;
+            }
+
+            // Show results container
+            resultsContainer.classList.remove('hidden');
+            resultsList.innerHTML = '<div class="error-message">Searching...</div>';
+
+            // Fetch and display results
+            const results = await fetchSearchResults(query);
+            displayResults(query, results);
+        });
+
+        // Back button functionality
+        backButton.addEventListener('click', () => {
+            resultsContainer.classList.add('hidden');
+            searchInput.value = '';
+            searchInput.focus();
+        });
+
+        // Focus on input on page load
+        searchInput.focus();
+    </script>
+</body>
+</html>
